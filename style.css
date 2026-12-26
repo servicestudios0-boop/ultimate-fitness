@@ -172,3 +172,9 @@ button.small { min-height: 36px; padding: 4px 12px; font-size: .9rem; }
 .card .mute + .mute, .card p.mute { margin: 4px 0 0; }
 .sets { margin-top: 8px; gap: 5px; }
 .set input { min-height: 42px; }
+
+/* Su iPhone il campo data non si restringe da solo e copre ciò che ha accanto */
+input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; }
+.bar input[type="date"] { flex: none; width: 9.6em; padding: 6px 8px; text-align: center; }
+input::-webkit-date-and-time-value { text-align: center; margin: 0; }
+.bar h2 { min-width: 0; }
