@@ -120,7 +120,7 @@ const views = {
     const p = Store.get('programs', ui.program);
     if (!p) return views.programs();
     const act = activeProgram();
-    return `<button class="ghost" data-act="nav" data-v="programs" style="margin-top:14px">‹ Schede</button>
+    return `<button class="ghost" data-act="back" style="margin-top:14px">‹ Schede</button>
     <h1 style="color:${p.color}">${esc(p.name)}</h1>
     <div class="row wrap">
       ${act && act.id === p.id ? '<span class="tag">Scheda in uso</span>' : `<button class="primary" data-act="use-program">Usa questa</button>`}
@@ -146,7 +146,7 @@ const views = {
     const s = Store.get('sessions', ui.session);
     if (!s) return views.home();
     const total = allSets(s), done = doneSets(s);
-    return `<button class="ghost" data-act="nav" data-v="home" style="margin-top:14px">‹ Indietro</button>
+    return `<button class="ghost" data-act="back" style="margin-top:14px">‹ Indietro</button>
     <h1>${esc(s.title)}</h1>
     <div class="row"><div class="grow"><label for="s-date">Data</label><input type="date" id="s-date" value="${s.date}"></div>
       <div class="grow"><label>Serie fatte</label><h3 id="s-count">${done}/${total}</h3><div class="progress"><i id="s-bar" style="width:${total ? done / total * 100 : 0}%"></i></div></div></div>
@@ -353,10 +353,30 @@ function render() {
   $('#nav').innerHTML = TABS.map(([v, l]) => `<button data-act="nav" data-v="${v}" ${v === tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
   saveUi();
 }
+// La cronologia del telefono segue le schermate, così lo scorrimento dal bordo torna indietro
+const PARENT = { program: 'programs', session: 'home' };
+const scrolls = [];
+let depth = (history.state && history.state.depth) || 0;
+const snapshot = () => ({ depth, view: ui.view, program: ui.program, session: ui.session });
 function go(view, extra) {
+  const push = PARENT[view] && view !== ui.view;
+  scrolls[depth] = window.scrollY;
   Object.assign(ui, { view, q: '', muscle: '' }, extra);
+  if (push) { depth++; history.pushState(snapshot(), ''); }
+  else history.replaceState(snapshot(), '');
   render(); window.scrollTo(0, 0);
 }
+function back() {
+  if (depth > 0) history.back();
+  else go(PARENT[ui.view] || 'home');
+}
+window.addEventListener('popstate', ev => {
+  const s = ev.state || { depth: 0, view: 'home' };
+  depth = s.depth;
+  if (!$('#sheet').hidden) { picker = confirmFn = formFn = null; $('#sheet').hidden = true; $('#sheet').innerHTML = ''; }
+  Object.assign(ui, { view: s.view, program: s.program, session: s.session, q: '', muscle: '' });
+  render(); window.scrollTo(0, scrolls[depth] || 0);
+});
 
 // ---------- eventi ----------
 const prog = () => Store.get('programs', ui.program);
@@ -366,6 +386,7 @@ const moveUp = (list, id) => { const i = list.findIndex(x => x.id === id); if (i
 
 const actions = {
   nav: d => go(d.v),
+  back,
   close: closeSheet,
   confirm: () => { const fn = confirmFn; closeSheet(); fn(); },
   swatch: (d, b) => { formColor = d.c; document.querySelectorAll('.swatch').forEach(x => x.setAttribute('aria-pressed', x === b)); },
@@ -488,6 +509,13 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#she
 
 if (!views[ui.view]) ui.view = 'home';
 ui.q = ''; ui.muscle = '';
+history.scrollRestoration = 'manual';
+// Riaprendo su una scheda o un allenamento, sotto ci deve essere la schermata da cui si arriva
+if (PARENT[ui.view] && !depth) {
+  const open = ui.view;
+  ui.view = PARENT[open]; history.replaceState(snapshot(), '');
+  ui.view = open; depth = 1; history.pushState(snapshot(), '');
+} else history.replaceState(snapshot(), '');
 render();
 Store.start(
   // Dati arrivati da un altro dispositivo: non ridisegnare mentre si scrive
