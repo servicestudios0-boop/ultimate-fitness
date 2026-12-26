@@ -95,22 +95,20 @@ const views = {
     const open = sessions().find(s => !s.done);
     const p = activeProgram();
     const hero = open
-      ? `<h1>Sei in<br>campo</h1><p>${esc(open.title)} · ${doneSets(open)}/${allSets(open)} serie</p><button data-act="open-session" data-id="${open.id}">Riprendi allenamento</button>`
-      : p ? `<h1>Oggi si<br>spinge</h1><p>Scegli il giorno della scheda e parti.</p>`
-      : `<h1>Il tuo<br>spazio</h1><p>Crea la tua prima scheda: giorni, esercizi e pesi li decidi tu.</p><button data-act="new-program">Crea scheda</button>`;
+      ? `<h1>Sei in campo</h1><p>${esc(open.title)} · ${doneSets(open)}/${allSets(open)} serie</p><button data-act="open-session" data-id="${open.id}">Riprendi allenamento</button>`
+      : p ? `<h1>Oggi si spinge</h1><p>Scegli il giorno della scheda e parti.</p>`
+      : `<h1>Il tuo spazio</h1><p>Crea la tua prima scheda: giorni, esercizi e pesi li decidi tu.</p><button data-act="new-program">Crea scheda</button>`;
     const days = p ? `<h2>${esc(p.name)}</h2>` + (p.days.map((d, i) => `
       <button class="card tap" style="--c:${p.color}" data-act="start" data-p="${p.id}" data-d="${d.id}">
       <span class="grow"><h3>${esc(d.name)}</h3><span class="mute">${plural(d.items.length, 'esercizio', 'esercizi')}${d.items.length ? ' · ' + [...new Set(d.items.map(x => x.muscle))].map(esc).join(', ') : ''}</span></span>
       <span class="go">VIA ›</span></button>`).join('') || '<p class="mute">Questa scheda non ha ancora giorni.</p>') : '';
-    const recent = sessions().filter(s => s.done).slice(0, 3);
     return `<div class="hero">${hero}</div>${week()}${days}
-      <button class="ghost wide" data-act="start">Allenamento libero</button>
-      ${recent.length ? '<h2>Ultimi allenamenti</h2>' + recent.map(sessionCard).join('') : ''}`;
+      <button class="ghost wide" data-act="start">Allenamento libero</button>`;
   },
 
   programs() {
     const act = activeProgram();
-    return `<h1>Le tue<br>schede</h1>${programs().map(p => `
+    return `<h1>Le tue schede</h1>${programs().map(p => `
       <button class="card tap" style="--c:${p.color}" data-act="open-program" data-id="${p.id}">
       <span class="grow">${act && act.id === p.id ? '<span class="tag">In uso</span>' : ''}<h3>${esc(p.name)}</h3><span class="mute">${plural(p.days.length, 'giorno', 'giorni')} · ${plural(p.days.reduce((t, d) => t + d.items.length, 0), 'esercizio', 'esercizi')}</span></span><span class="go">›</span></button>`).join('') || '<p class="mute">Nessuna scheda. Creane una per iniziare.</p>'}
       <button class="primary wide" data-act="new-program">Nuova scheda</button>`;
@@ -120,58 +118,59 @@ const views = {
     const p = Store.get('programs', ui.program);
     if (!p) return views.programs();
     const act = activeProgram();
-    return `<button class="ghost" data-act="back" style="margin-top:14px">‹ Schede</button>
-    <h1 style="color:${p.color}">${esc(p.name)}</h1>
-    <div class="row wrap">
-      ${act && act.id === p.id ? '<span class="tag">Scheda in uso</span>' : `<button class="primary" data-act="use-program">Usa questa</button>`}
-      <button class="ghost" data-act="edit-program">Modifica</button><button class="ghost" data-act="copy-program">Duplica</button><button class="danger" data-act="del-program">Elimina</button>
-    </div>
-    ${p.days.map((d, di) => `<div class="row" style="margin-top:26px"><h2 class="grow" style="margin:0">${esc(d.name)}</h2>
-        <button class="icon ghost" data-act="rename-day" data-d="${d.id}" aria-label="Rinomina giorno">✎</button>
-        ${di ? `<button class="icon ghost" data-act="move-day" data-d="${d.id}" aria-label="Sposta su">↑</button>` : ''}
-        <button class="icon ghost" data-act="del-day" data-d="${d.id}" aria-label="Elimina giorno">✕</button></div>
-      <p></p>
-      ${d.items.map((x, i) => `<div class="card" style="--c:${color(x.muscle)}">
-        <div class="row"><div class="grow"><h3>${esc(x.name)}</h3><span class="mute">${esc(x.muscle)}</span></div>
-          ${i ? `<button class="icon ghost" data-act="move-item" data-d="${d.id}" data-i="${x.id}" aria-label="Sposta su">↑</button>` : ''}
-          <button class="icon ghost" data-act="del-item" data-d="${d.id}" data-i="${x.id}" aria-label="Togli esercizio">✕</button></div>
-        <div class="fields">${(x.kind === 'cardio' ? [['reps', 'Minuti']] : [['sets', 'Serie'], ['reps', x.kind === 'time' ? 'Secondi' : 'Ripetizioni'], ['weight', 'Peso kg'], ['rest', 'Recupero s']]).map(([f, l]) =>
+    const d = p.days.find(x => x.id === ui.day) || p.days[0];
+    const di = p.days.indexOf(d);
+    return `<div class="bar"><button class="ghost small" data-act="back">‹</button><h2 class="grow" style="color:${p.color}">${esc(p.name)}</h2>${act && act.id === p.id ? '<span class="tag">In uso</span>' : '<button class="primary small" data-act="use-program">Usa</button>'}</div>
+    <div class="tools"><button class="ghost small" data-act="edit-program">Modifica</button><button class="ghost small" data-act="copy-program">Duplica</button><button class="danger small" data-act="del-program">Elimina</button></div>
+    <div class="chips">${p.days.map(x => `<button style="--c:${p.color}" data-act="day" data-d="${x.id}" aria-pressed="${x === d}">${esc(x.name)}</button>`).join('')}<button data-act="add-day" aria-label="Aggiungi giorno">+</button></div>
+    ${!d ? '<p class="mute">Aggiungi il primo giorno con +.</p>' : `
+      ${d.items.map((x, i) => {
+        const open = ui.open === x.id;
+        const sum = x.kind === 'cardio' ? (x.reps || '–') + ' min' : (x.sets || '–') + ' × ' + (x.reps || '–') + (x.kind === 'time' ? ' s' : '') + (x.weight ? ' · ' + x.weight + ' kg' : '');
+        return `<div class="card fold" style="--c:${color(x.muscle)}">
+        <button class="toggle" data-act="open" data-id="${x.id}" aria-expanded="${open}"><span class="grow"><h3>${esc(x.name)}</h3></span><span class="mute">${esc(sum)}</span></button>
+        ${open ? `<div class="fields">${(x.kind === 'cardio' ? [['reps', 'Minuti']] : [['sets', 'Serie'], ['reps', x.kind === 'time' ? 'Secondi' : 'Rip.'], ['weight', 'Kg'], ['rest', 'Rec. s']]).map(([f, l]) =>
           `<div><label for="f-${x.id}-${f}">${l}</label><input id="f-${x.id}-${f}" inputmode="${f === 'reps' ? 'text' : 'decimal'}" value="${esc(x[f])}" data-item="${x.id}" data-d="${d.id}" data-f="${f}"></div>`).join('')}</div>
-      </div>`).join('')}
-      <div class="row"><button class="grow" data-act="add-ex" data-d="${d.id}">+ Esercizio</button><button class="primary" data-act="start" data-p="${p.id}" data-d="${d.id}">Allenati</button></div>`).join('')}
-    <button class="ghost wide" data-act="add-day" style="margin-top:28px">+ Aggiungi giorno</button>`;
+        <div class="tools">${i ? `<button class="ghost small" data-act="move-item" data-d="${d.id}" data-i="${x.id}">↑ Sposta su</button>` : ''}<button class="ghost small" data-act="del-item" data-d="${d.id}" data-i="${x.id}">Togli</button></div>` : ''}
+      </div>`;
+      }).join('')}
+      <div class="row" style="margin-top:10px"><button class="grow" data-act="add-ex" data-d="${d.id}">+ Esercizio</button><button class="primary grow" data-act="start" data-p="${p.id}" data-d="${d.id}">Allenati</button></div>
+      <div class="tools"><button class="ghost small" data-act="rename-day" data-d="${d.id}">Rinomina giorno</button>${di ? `<button class="ghost small" data-act="move-day" data-d="${d.id}">← Sposta</button>` : ''}<button class="ghost small" data-act="del-day" data-d="${d.id}">Elimina giorno</button></div>`}`;
   },
 
   session() {
     const s = Store.get('sessions', ui.session);
     if (!s) return views.home();
     const total = allSets(s), done = doneSets(s);
-    return `<button class="ghost" data-act="back" style="margin-top:14px">‹ Indietro</button>
-    <h1>${esc(s.title)}</h1>
-    <div class="row"><div class="grow"><label for="s-date">Data</label><input type="date" id="s-date" value="${s.date}"></div>
-      <div class="grow"><label>Serie fatte</label><h3 id="s-count">${done}/${total}</h3><div class="progress"><i id="s-bar" style="width:${total ? done / total * 100 : 0}%"></i></div></div></div>
-    <p></p>
-    ${s.entries.map(e => {
+    const e = s.entries.find(x => x.id === ui.open) || s.entries.find(x => x.sets.some(r => !r.done)) || s.entries[0];
+    const at = s.entries.indexOf(e);
+    let card = '<p class="mute">Aggiungi il primo esercizio.</p>';
+    if (e) {
       const last = lastEntry(e.exId, s.id);
       const [la, lb] = LABELS[e.kind];
-      return `<div class="card" style="--c:${color(e.muscle)}">
-        <div class="row"><div class="grow"><h3>${esc(e.name)}</h3><span class="mute">${esc(e.muscle)}${e.target ? ' · Obiettivo ' + esc(e.target) : ''}${e.note ? ' · ' + esc(e.note) : ''}</span></div>
-          <button class="icon ghost" data-act="del-entry" data-e="${e.id}" aria-label="Togli esercizio">✕</button></div>
-        <p class="mute">${last ? 'Ultima volta (' + esc(niceDate(last.session.date)) + '): ' + esc(describe(last.entry)) : 'Prima volta: segna il tuo punto di partenza.'}</p>
+      card = `<div class="card" style="--c:${color(e.muscle)}">
+        <h3>${esc(e.name)}</h3><span class="mute">${esc(e.muscle)}${e.target ? ' · Obiettivo ' + esc(e.target) : ''}${e.note ? ' · ' + esc(e.note) : ''}</span>
+        <p class="mute">${last ? 'Ultima volta: ' + esc(describe(last.entry)) : 'Prima volta: segna il tuo punto di partenza.'}</p>
         <div class="sets"><div class="set head"><span></span><span>${la}</span><span>${lb}</span><span>Fatta</span><span></span></div>
         ${e.sets.map((r, i) => `<div class="set ${r.done ? 'done' : ''}"><span class="n">${i + 1}</span>
           ${['a', 'b'].map((f, j) => `<input id="r-${e.id}-${i}-${f}" inputmode="decimal" value="${esc(r[f])}" aria-label="${[la, lb][j]} serie ${i + 1}" data-e="${e.id}" data-s="${i}" data-f="${f}">`).join('')}
           <button class="check" data-act="toggle" data-e="${e.id}" data-s="${i}" aria-pressed="${r.done}" aria-label="Serie ${i + 1} fatta">✓</button>
           <button class="x" data-act="del-set" data-e="${e.id}" data-s="${i}" aria-label="Elimina serie ${i + 1}">✕</button></div>`).join('')}</div>
-        <button class="ghost wide" data-act="add-set" data-e="${e.id}">+ Serie</button></div>`;
-    }).join('') || '<p class="mute">Aggiungi il primo esercizio.</p>'}
-    <button class="wide" data-act="add-ex">+ Esercizio</button>
-    ${s.done ? '' : '<button class="primary wide" data-act="finish">Fine allenamento</button>'}
-    <button class="danger wide" data-act="del-session">Elimina allenamento</button>`;
+        <div class="tools"><button class="ghost small" data-act="add-set" data-e="${e.id}">+ Serie</button><button class="ghost small" data-act="del-entry" data-e="${e.id}">Togli esercizio</button></div></div>`;
+    }
+    return `<div class="bar"><button class="ghost small" data-act="back">‹</button><h2 class="grow">${esc(s.title)}</h2><input type="date" id="s-date" aria-label="Data" value="${s.date}"></div>
+    <div class="row"><div class="progress grow"><i style="width:${total ? done / total * 100 : 0}%"></i></div><span class="mute">${done}/${total} serie</span></div>
+    <div class="steps">${s.entries.map((x, i) => {
+      const full = x.sets.length && x.sets.every(r => r.done);
+      return `<button class="${full ? 'full' : ''}" style="--c:${color(x.muscle)}" data-act="open" data-id="${x.id}" aria-pressed="${x === e}" aria-label="${esc(x.name)}${full ? ', fatto' : ''}">${full ? '✓' : i + 1}</button>`;
+    }).join('')}<button data-act="add-ex" aria-label="Aggiungi esercizio">+</button></div>
+    ${card}
+    <div class="row">${at > 0 ? `<button data-act="open" data-id="${s.entries[at - 1].id}">‹ Prima</button>` : ''}${at >= 0 && at < s.entries.length - 1 ? `<button class="grow" data-act="open" data-id="${s.entries[at + 1].id}">Prossimo ›</button>` : '<span class="grow"></span>'}${s.done ? '' : '<button class="primary" data-act="finish">Fine</button>'}</div>
+    <div class="tools"><button class="ghost small" data-act="del-session">Elimina allenamento</button></div>`;
   },
 
   library() {
-    return `<h1>Tutti gli<br>esercizi</h1>${filters()}<div id="lib-list">${libList()}</div>`;
+    return `<h1>Tutti gli esercizi</h1>${filters()}<div id="lib-list">${libList()}</div>`;
   },
 
   history() {
@@ -180,10 +179,10 @@ const views = {
     const mine = all.filter(s => s.date.startsWith(month));
     const seen = new Map();
     all.forEach(s => s.entries.forEach(e => { if (e.sets.some(r => r.done) && !seen.has(e.exId)) seen.set(e.exId, e); }));
-    return `<h1>I tuoi<br>numeri</h1>
-    <div class="stats"><div><b>${mine.length}</b><span>allenamenti nel mese</span></div><div><b>${mine.reduce((t, s) => t + doneSets(s), 0)}</b><span>serie nel mese</span></div><div><b>${fmt(mine.reduce((t, s) => t + volume(s), 0) / 1000)}</b><span>tonnellate nel mese</span></div></div>
-    ${seen.size ? `<h2>Progressi</h2><label for="h-ex">Esercizio</label><select id="h-ex">${[...seen.values()].map(e => `<option value="${esc(e.exId)}" ${e.exId === ui.exercise ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select>${chart(seen.get(ui.exercise) || seen.values().next().value)}` : ''}
-    <h2>Diario</h2>${sessions().map(sessionCard).join('') || '<p class="mute">Qui compariranno i tuoi allenamenti, giorno per giorno.</p>'}${window.STANDALONE ? backupBox() : ''}`;
+    const tabs = `<h1>I tuoi numeri</h1><div class="chips two"><button data-act="tab" data-t="progress" aria-pressed="${ui.tab !== 'diary'}">Progressi</button><button data-act="tab" data-t="diary" aria-pressed="${ui.tab === 'diary'}">Diario</button></div>`;
+    if (ui.tab === 'diary') return tabs + (sessions().map(sessionCard).join('') || '<p class="mute">Qui compariranno i tuoi allenamenti, giorno per giorno.</p>') + (window.STANDALONE ? backupBox() : '');
+    return tabs + `<div class="stats"><div><b>${mine.length}</b><span>allenamenti</span></div><div><b>${mine.reduce((t, s) => t + doneSets(s), 0)}</b><span>serie</span></div><div><b>${fmt(mine.reduce((t, s) => t + volume(s), 0) / 1000)}</b><span>tonnellate</span></div></div>
+    ${seen.size ? `<select id="h-ex" aria-label="Esercizio" style="margin-top:10px">${[...seen.values()].map(e => `<option value="${esc(e.exId)}" ${e.exId === ui.exercise ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select>${chart(seen.get(ui.exercise) || seen.values().next().value)}` : ''}`;
   }
 };
 
@@ -211,12 +210,12 @@ function chart(ref) {
   const show = v => fmt(v.v) + ' ' + unit + (extraUnit ? ' × ' + fmt(v.x) : '');
   const verdict = pts.length < 2 ? 'Primo allenamento' : { up: 'Sei migliorato', down: 'Sei sceso', same: 'Sei stabile' }[total.dir];
   const max = Math.max(...pts.map(p => p.v)) || 1;
-  const recent = pts.slice(-10);
+  const recent = pts.slice(-4);
   const offset = pts.length - recent.length;
   return `<div class="verdict ${pts.length < 2 ? 'same' : total.dir}"><h2>${verdict}</h2>
-    ${pts.length < 2 ? `<p>Hai fatto ${show(first)}. Dal prossimo allenamento vedi il confronto.</p>`
+    ${pts.length < 2 ? `<p>Hai fatto ${show(first)}${unit === 'rip.' ? '' : '.'} Dal prossimo allenamento vedi il confronto.</p>`
       : `<p>${esc(niceDate(first.date))}: <b>${show(first)}</b><br>${esc(niceDate(last.date))}: <b>${show(last)}</b></p><p class="delta">${total.text}</p>`}</div>
-    <p class="mute">La serie migliore di ogni allenamento, dal più vecchio al più recente. Le frecce confrontano con la volta prima.</p>
+    
     <ol class="bars">${recent.map((p, i) => {
       const prev = pts[offset + i - 1];
       const c = prev ? compare(p, prev) : { dir: 'same', text: 'inizio' };
@@ -361,7 +360,7 @@ const snapshot = () => ({ depth, view: ui.view, program: ui.program, session: ui
 function go(view, extra) {
   const push = PARENT[view] && view !== ui.view;
   scrolls[depth] = window.scrollY;
-  Object.assign(ui, { view, q: '', muscle: '' }, extra);
+  Object.assign(ui, { view, q: '', muscle: '', open: undefined }, extra);
   if (push) { depth++; history.pushState(snapshot(), ''); }
   else history.replaceState(snapshot(), '');
   render(); window.scrollTo(0, 0);
@@ -374,7 +373,7 @@ window.addEventListener('popstate', ev => {
   const s = ev.state || { depth: 0, view: 'home' };
   depth = s.depth;
   if (!$('#sheet').hidden) { picker = confirmFn = formFn = null; $('#sheet').hidden = true; $('#sheet').innerHTML = ''; }
-  Object.assign(ui, { view: s.view, program: s.program, session: s.session, q: '', muscle: '' });
+  Object.assign(ui, { view: s.view, program: s.program, session: s.session, q: '', muscle: '', open: undefined });
   render(); window.scrollTo(0, scrolls[depth] || 0);
 });
 
@@ -387,6 +386,9 @@ const moveUp = (list, id) => { const i = list.findIndex(x => x.id === id); if (i
 const actions = {
   nav: d => go(d.v),
   back,
+  day: d => { ui.day = d.d; ui.open = undefined; render(); },
+  open: (d, b) => { ui.open = b.getAttribute('aria-expanded') === 'true' ? '' : d.id; render(); },
+  tab: d => { ui.tab = d.t; render(); },
   close: closeSheet,
   confirm: () => { const fn = confirmFn; closeSheet(); fn(); },
   swatch: (d, b) => { formColor = d.c; document.querySelectorAll('.swatch').forEach(x => x.setAttribute('aria-pressed', x === b)); },
@@ -406,7 +408,7 @@ const actions = {
     Store.put('programs', c); go('program', { program: c.id });
   },
   'del-program': () => ask('Eliminare la scheda?', `"${prog().name}" sparisce. Gli allenamenti già registrati restano nel diario.`, 'Elimina scheda', () => { Store.del('programs', ui.program); go('programs'); }),
-  'add-day': () => nameForm('Nuovo giorno', 'Giorno ' + 'ABCDEFGHIJ'[prog().days.length % 10], name => { const p = prog(); p.days.push({ id: uid(), name, items: [] }); save('programs', p); }),
+  'add-day': () => nameForm('Nuovo giorno', 'Giorno ' + 'ABCDEFGHIJ'[prog().days.length % 10], name => { const p = prog(), day = { id: uid(), name, items: [] }; p.days.push(day); ui.day = day.id; save('programs', p); }),
   'rename-day': d => { const p = prog(), day = p.days.find(x => x.id === d.d); nameForm('Nome del giorno', day.name, name => { day.name = name; save('programs', p); }); },
   'move-day': d => { const p = prog(); moveUp(p.days, d.d); save('programs', p); },
   'del-day': d => ask('Eliminare il giorno?', 'Gli esercizi di questo giorno vengono tolti dalla scheda.', 'Elimina giorno', () => { const p = prog(); p.days = p.days.filter(x => x.id !== d.d); save('programs', p); }),
@@ -414,7 +416,7 @@ const actions = {
   'del-item': d => { const p = prog(), day = p.days.find(x => x.id === d.d); day.items = day.items.filter(x => x.id !== d.i); save('programs', p); },
   'add-ex': d => openPicker(list => {
     if (ui.view === 'program') { const p = prog(); p.days.find(x => x.id === d.d).items.push(...list.map(newItem)); Store.put('programs', p); }
-    else { const s = sess(); s.entries.push(...list.map(e => buildEntry(newItem(e)))); Store.put('sessions', s); }
+    else { const s = sess(); const added = list.map(e => buildEntry(newItem(e))); s.entries.push(...added); if (added[0]) ui.open = added[0].id; Store.put('sessions', s); }
   }),
   muscle: d => {
     ui.muscle = d.m;
@@ -446,6 +448,8 @@ const actions = {
   toggle: d => {
     const s = sess(), e = s.entries.find(x => x.id === d.e), r = e.sets[+d.s];
     r.done = !r.done;
+    // finito l'esercizio si apre il successivo
+    ui.open = r.done && e.sets.every(x => x.done) ? undefined : e.id;
     // Il peso appena usato passa alle serie successive ancora vuote
     if (r.done) e.sets.slice(+d.s + 1).forEach(n => { if (!n.done && (n.a === '' || n.a == null)) n.a = r.a; });
     save('sessions', s);
